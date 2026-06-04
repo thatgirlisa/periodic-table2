@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alquimia Total - 118 Elementos</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --correct: #10b981;
+            --incorrect: #ef4444;
+            
+            --color-metal: #f59e0b;
+            --color-nometal: #a855f7;
+            --color-gas: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            max-width: 600px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        p.instructions {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            background: #1e293b;
+            padding: 12px 25px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .stat-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .stat-box span {
+            color: var(--accent);
+        }
+
+        .element-zone {
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .element-card {
+            width: 110px;
+            height: 110px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #0f172a;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            cursor: grab;
+            transition: transform 0.2s;
+            user-select: none;
+        }
+
+        .element-card:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .element-symbol {
+            font-size: 2.2rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .element-number {
+            font-size: 0.8rem;
+            font-weight: bold;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+        }
+
+        .element-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 4px;
+            text-align: center;
+            max-width: 95%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bins-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .bin {
+            background: var(--card-bg);
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 25px 15px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 160px;
+            transition: all 0.3s ease;
+        }
+
+        .bin.drag-over {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .bin[data-type="metal"].drag-over { border-color: var(--color-metal); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+        .bin[data-type="non-metal"].drag-over { border-color: var(--color-nometal); box-shadow: 0 0 15px rgba(168, 85, 247, 0.2); }
+        .bin[data-type="noble-gas"].drag-over { border-color: var(--color-gas); box-shadow: 0 0 15px rgba(6, 182, 212, 0.2); }
+
+        .bin-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .bin-title { font-size: 1.2rem; font-weight: bold; }
+
+        .bin[data-type="metal"] .bin-title { color: var(--color-metal); }
+        .bin[data-type="non-metal"] .bin-title { color: var(--color-nometal); }
+        .bin[data-type="noble-gas"] .bin-title { color: var(--color-gas); }
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 10; padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 40px; border-radius: 20px; text-align: center;
+            max-width: 500px; width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal h2 { font-size: 2rem; color: var(--accent); margin-bottom: 15px; }
+        .modal p { color: #94a3b8; margin-bottom: 25px; line-height: 1.5; }
+
+        .btn {
+            background: var(--accent); color: #0f172a; border: none;
+            padding: 12px 30px; font-size: 1.1rem; font-weight: bold;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .hidden { display: none !important; }
+
+        .feedback {
+            position: fixed; bottom: 30px; padding: 10px 25px;
+            border-radius: 30px; font-weight: bold; font-size: 1.1rem;
+            animation: fadeInUp 0.3s ease-out; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            color: white; z-index: 5;
+        }
+        .feedback.correct { background: var(--correct); }
+        .feedback.incorrect { background: var(--incorrect); }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .bins-container { grid-template-columns: 1fr; }
+            .bin { min-height: 120px; }
+        }
+    </style>
+
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+</head>
+<body>
+
+    <header>
+        <h1>Alquimia Total: 118 Elementos</h1>
+        <p class="instructions font-medium">El desafío definitivo. Clasifica toda la tabla periódica sin repetir ninguna carta.</p>
+    </header>
+
+    <div class="stats-container">
+        <div class="stat-box">Tiempo: <span id="timer">180</span>s</div>
+        <div class="stat-box">Restantes: <span id="remaining-count">118</span></div>
+        <div class="stat-box">Puntuación: <span id="score">0</span></div>
+    </div>
+
+    <div class="element-zone">
+        <div id="element-container"></div>
+    </div>
+
+    <div class="bins-container">
+        <div class="bin" data-type="metal" id="bin-metal">
+            <div class="bin-icon">⚗️</div>
+            <div class="bin-title">Metales</div>
+        </div>
+        <div class="bin" data-type="non-metal" id="bin-non-metal">
+            <div class="bin-icon">🧪</div>
+            <div class="bin-title">No Metales / Metaloides</div>
+        </div>
+        <div class="bin" data-type="noble-gas" id="bin-noble-gas">
+            <div class="bin-icon">🔮</div>
+            <div class="bin-title">Gases Nobles</div>
+        </div>
+    </div>
+
+    <div id="start-modal" class="modal">
+        <div class="modal-content">
+            <h2>El Gran Reto Químico</h2>
+            <p>Este juego contiene los <strong>118 elementos oficiales de la tabla periódica</strong> Deberás clasificarlos en el tiempo a 3 minutos (180 segundos).</p>
+            <button class="btn" id="start-btn">Comenzar Desafío</button>
+        </div>
+    </div>
+
+    <div id="game-over-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="end-title">Fin del Juego</h2>
+            <p id="end-subtitle">Puntuación final obtenida:</p>
+            <p><strong id="final-score" style="color: var(--accent); font-size: 2.5rem;">0</strong></p>
+            <p id="accuracy-report" style="margin-top:10px; color:#94a3b8;"></p>
+            <button class="btn" id="restart-btn" style="margin-top: 20px;">Reintentar Reto</button>
+        </div>
+    </div>
+
+    <div id="feedback-msg" class="feedback hidden"></div>
+
+    <script type="py">
+        import random
+        from pyodide.ffi import create_proxy
+        from pyscript import document, window
+
+        # Base de datos con los 118 elementos químicos existentes
+        PERIODIC_TABLE_118 = [
+            {"symbol": "H", "name": "Hidrógeno", "number": 1, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "He", "name": "Helio", "number": 2, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "Li", "name": "Litio", "number": 3, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Be", "name": "Berilio", "number": 4, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "B", "name": "Boro", "number": 5, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "C", "name": "Carbono", "number": 6, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "N", "name": "Nitrógeno", "number": 7, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "O", "name": "Oxígeno", "number": 8, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "F", "name": "Flúor", "number": 9, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Ne", "name": "Neón", "number": 10, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "Na", "name": "Sodio", "number": 11, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Mg", "name": "Magnesio", "number": 12, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Al", "name": "Aluminio", "number": 13, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Si", "name": "Silicio", "number": 14, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "P", "name": "Fósforo", "number": 15, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "S", "name": "Azufre", "number": 16, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Cl", "name": "Cloro", "number": 17, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Ar", "name": "Argón", "number": 18, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "K", "name": "Potasio", "number": 19, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ca", "name": "Calcio", "number": 20, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sc", "name": "Escandio", "number": 21, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ti", "name": "Titanio", "number": 22, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "V", "name": "Vanadio", "number": 23, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cr", "name": "Cromo", "number": 24, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Mn", "name": "Manganeso", "number": 25, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Fe", "name": "Hierro", "number": 26, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Co", "name": "Cobalto", "number": 27, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ni", "name": "Níquel", "number": 28, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cu", "name": "Cobre", "number": 29, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Zn", "name": "Zinc", "number": 30, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ga", "name": "Galio", "number": 31, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ge", "name": "Germanio", "number": 32, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "As", "name": "Arsénico", "number": 33, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Se", "name": "Selenio", "number": 34, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Br", "name": "Bromo", "number": 35, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Kr", "name": "Criptón", "number": 36, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "Rb", "name": "Rubidio", "number": 37, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sr", "name": "Estroncio", "number": 38, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Y", "name": "Itrio", "number": 39, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Zr", "name": "Circonio", "number": 40, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Nb", "name": "Niobio", "number": 41, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Mo", "name": "Molibdeno", "number": 42, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Tc", "name": "Tecnecio", "number": 43, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ru", "name": "Rutenio", "number": 44, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Rh", "name": "Rodio", "number": 45, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pd", "name": "Paladio", "number": 46, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ag", "name": "Plata", "number": 47, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cd", "name": "Cadmio", "number": 48, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "In", "name": "Indio", "number": 49, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sn", "name": "Estaño", "number": 50, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sb", "name": "Antimonio", "number": 51, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Te", "name": "Telurio", "number": 52, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "I", "name": "Yodo", "number": 53, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Xe", "name": "Xenón", "number": 54, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "Cs", "name": "Cesio", "number": 55, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ba", "name": "Bario", "number": 56, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "La", "name": "Lantano", "number": 57, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ce", "name": "Cerio", "number": 58, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pr", "name": "Praseodinio", "number": 59, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Nd", "name": "Neodinio", "number": 60, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pm", "name": "Prometio", "number": 61, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sm", "name": "Samario", "number": 62, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Eu", "name": "Europio", "number": 63, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Gd", "name": "Gadolinio", "number": 64, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Tb", "name": "Terbio", "number": 65, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Dy", "name": "Disprosio", "number": 66, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ho", "name": "Holmio", "number": 67, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Er", "name": "Erbio", "number": 68, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Tm", "name": "Tulio", "number": 69, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Yb", "name": "Iterbio", "number": 70, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Lu", "name": "Lutecio", "number": 71, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Hf", "name": "Hafnio", "number": 72, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ta", "name": "Tántalo", "number": 73, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "W", "name": "Wolframio", "number": 74, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Re", "name": "Renio", "number": 75, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Os", "name": "Osmio", "number": 76, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ir", "name": "Iridio", "number": 77, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pt", "name": "Platino", "number": 78, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Au", "name": "Oro", "number": 79, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Hg", "name": "Mercurio", "number": 80, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Tl", "name": "Talio", "number": 81, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pb", "name": "Plomo", "number": 82, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Bi", "name": "Bismuto", "number": 83, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Po", "name": "Polonio", "number": 84, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "At", "name": "Astato", "number": 85, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Rn", "name": "Radón", "number": 86, "type": "noble-gas", "color": "#06b6d4"},
+            {"symbol": "Fr", "name": "Francio", "number": 87, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ra", "name": "Radio", "number": 88, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ac", "name": "Actinio", "number": 89, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Th", "name": "Torio", "number": 90, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pa", "name": "Protactinio", "number": 91, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "U", "name": "Uranio", "number": 92, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Np", "name": "Neptunio", "number": 93, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Pu", "name": "Plutonio", "number": 94, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Am", "name": "Americio", "number": 95, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cm", "name": "Curio", "number": 96, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Bk", "name": "Berkelio", "number": 97, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cf", "name": "Californio", "number": 98, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Es", "name": "Einstenio", "number": 99, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Fm", "name": "Fermio", "number": 100, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Md", "name": "Mendelevio", "number": 101, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "No", "name": "Nobelio", "number": 102, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Lr", "name": "Laurencio", "number": 103, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Rf", "name": "Rutherfordio", "number": 104, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Db", "name": "Dubnio", "number": 105, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Sg", "name": "Seaborgio", "number": 106, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Bh", "name": "Bohrio", "number": 107, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Hs", "name": "Hassio", "number": 108, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Mt", "name": "Meitnerio", "number": 109, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ds", "name": "Darmstadtio", "number": 110, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Rg", "name": "Roentgenio", "number": 111, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Cn", "name": "Copernicio", "number": 112, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Nh", "name": "Nihonio", "number": 113, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Fl", "name": "Flerovio", "number": 114, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Mc", "name": "Moscovio", "number": 115, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Lv", "name": "Livermorio", "number": 116, "type": "metal", "color": "#f59e0b"},
+            {"symbol": "Ts", "name": "Teneso", "number": 117, "type": "non-metal", "color": "#a855f7"},
+            {"symbol": "Og", "name": "Oganesón", "number": 118, "type": "noble-gas", "color": "#06b6d4"}
+        ]
+
+        class UltimateAlchemyGame:
+            def __init__(self):
+                self.score = 0
+                self.time_left = 180 # 3 minutos para 118 elementos
+                self.current_element = None
+                self.timer_interval = None
+                self.available_elements = []
+                self.total_attempts = 0
+                self.correct_attempts = 0
+                
+                # UI Elements
+                self.score_element = document.getElementById("score")
+                self.timer_element = document.getElementById("timer")
+                self.remaining_element = document.getElementById("remaining-count")
+                self.container = document.getElementById("element-container")
+                self.start_modal = document.getElementById("start-modal")
+                self.game_over_modal = document.getElementById("game-over-modal")
+                self.end_title = document.getElementById("end-title")
+                self.end_subtitle = document.getElementById("end-subtitle")
+                self.final_score_element = document.getElementById("final-score")
+                self.accuracy_element = document.getElementById("accuracy-report")
+                self.feedback_element = document.getElementById("feedback-msg")
+
+                document.getElementById("start-btn").onclick = lambda e: self.start_game()
+                document.getElementById("restart-btn").onclick = lambda e: self.start_game()
+
+                self.setup_drag_and_drop_listeners()
+
+            def start_game(self):
+                self.score = 0
+                self.time_left = 180
+                self.total_attempts = 0
+                self.correct_attempts = 0
+                self.available_elements = list(PERIODIC_TABLE_118)
+                
+                self.score_element.innerText = str(self.score)
+                self.timer_element.innerText = str(self.time_left)
+                self.remaining_element.innerText = str(len(self.available_elements))
+                
+                self.start_modal.classList.add("hidden")
+                self.game_over_modal.classList.add("hidden")
+                
+                self.spawn_element()
+                
+                if self.timer_interval:
+                    window.clearInterval(self.timer_interval)
+                
+                proxy_tick = create_proxy(self.tick)
+                self.timer_interval = window.setInterval(proxy_tick, 1000)
+
+            def tick(self):
+                self.time_left -= 1
+                self.timer_element.innerText = str(self.time_left)
+                if self.time_left <= 0:
+                    self.end_game(victory=False)
+
+            def end_game(self, victory=False):
+                window.clearInterval(self.timer_interval)
+                self.container.innerHTML = ""
+                self.final_score_element.innerText = str(self.score)
+                
+                # Calcular precisión
+                accuracy = 0
+                if self.total_attempts > 0:
+                    accuracy = round((self.correct_attempts / self.total_attempts) * 100, 1)
+                self.accuracy_element.innerText = f"Precisión: {accuracy}% ({self.correct_attempts} de {self.total_attempts} aciertos)"
+                
+                if victory:
+                    self.end_title.innerText = "¡Tabla Periódica Completada!"
+                    self.end_title.style.color = "var(--correct)"
+                    self.end_subtitle.innerText = "¡Eres una eminencia en química! Has ordenado los 118 elementos sin repetir ninguno:"
+                else:
+                    self.end_title.innerText = "Tiempo Agotado"
+                    self.end_title.style.color = "var(--incorrect)"
+                    self.end_subtitle.innerText = "Se acabó el tiempo. Te faltaron {0} elementos por clasificar. Tu puntuación:".format(len(self.available_elements))
+                    
+                self.game_over_modal.classList.remove("hidden")
+
+            def spawn_element(self):
+                if not self.available_elements:
+                    self.end_game(victory=True)
+                    return
+                
+                random_index = random.randint(0, len(self.available_elements) - 1)
+                self.current_element = self.available_elements.pop(random_index)
+                
+                self.remaining_element.innerText = str(len(self.available_elements))
+                
+                card_html = f'''
+                    <div class="element-card" draggable="true" id="active-card" style="background-color: {self.current_element['color']}; position: relative;">
+                        <div class="element-number">{self.current_element['number']}</div>
+                        <div class="element-symbol">{self.current_element['symbol']}</div>
+                        <div class="element-name">{self.current_element['name']}</div>
+                    </div>
+                '''
+                self.container.innerHTML = card_html
+                
+                card = document.getElementById("active-card")
+                card.addEventListener("dragstart", create_proxy(self.handle_drag_start))
+
+            def handle_drag_start(self, event):
+                event.dataTransfer.setData("text/plain", self.current_element["type"])
+
+            def setup_drag_and_drop_listeners(self):
+                bins = document.querySelectorAll(".bin")
+                for bin_element in bins:
+                    bin_element.addEventListener("dragover", create_proxy(self.handle_drag_over))
+                    bin_element.addEventListener("dragenter", create_proxy(self.handle_drag_enter))
+                    bin_element.addEventListener("dragleave", create_proxy(self.handle_drag_leave))
+                    bin_element.addEventListener("drop", create_proxy(self.handle_drop))
+
+            def handle_drag_over(self, event):
+                event.preventDefault()
+
+            def handle_drag_enter(self, event):
+                event.currentTarget.classList.add("drag-over")
+
+            def handle_drag_leave(self, event):
+                event.currentTarget.classList.remove("drag-over")
+
+            def handle_drop(self, event):
+                event.preventDefault()
+                bin_element = event.currentTarget
+                bin_element.classList.remove("drag-over")
+                
+                bin_type = bin_element.getAttribute("data-type")
+                element_type = event.dataTransfer.getData("text/plain")
+                
+                self.total_attempts += 1
+                
+                if bin_type == element_type:
+                    self.score += 10
+                    self.correct_attempts += 1
+                    self.score_element.innerText = str(self.score)
+                    self.show_feedback("¡Correcto! +10 pts", "correct")
+                    self.spawn_element()
+                else:
+                    self.score = max(0, self.score - 5)
+                    self.score_element.innerText = str(self.score)
+                    self.show_feedback(f"Incorrecto (-5 pts) - {self.current_element['symbol']} es {bin_type.replace('non-metal','No Metal').replace('metal','Metal').replace('noble-gas','Gas Noble')}", "incorrect")
+
+            def show_feedback(self, text, status_class):
+                self.feedback_element.innerText = text
+                self.feedback_element.className = f"feedback {status_class}"
+                
+                def clear_feedback():
+                    self.feedback_element.classList.add("hidden")
+                    
+                window.setTimeout(create_proxy(clear_feedback), 900)
+
+        game = UltimateAlchemyGame()
+    </script>
+</body>
+</html>
